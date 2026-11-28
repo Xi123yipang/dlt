@@ -1,0 +1,13 @@
+# 临时诊断：500.com newinc 路径云端可达性(用后即删)
+name: diag
+on:
+  workflow_dispatch: {}
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 测试 newinc
+        run: |
+          code=$(curl -s -o /tmp/a.txt -w "%{http_code} t=%{time_total}" --max-time 20 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36" 'https://datachart.500.com/dlt/history/newinc/history.php?limit=30&sort=0' || echo "fail=$?")
+          echo "newinc => $code"
+          head -c 300 /tmp/a.txt; echo
