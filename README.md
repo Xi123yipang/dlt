@@ -4,13 +4,18 @@
 把推荐号码发布成一个手机网页。你只需在手机上打开一个网址(微信内置浏览器也能打开),
 页面只显示推荐号码,点"换一组"即可轮换。
 
+> 本项目已部署上线:**https://xi123yipang.github.io/dlt/** (手机浏览器直接打开)
+
 ## 工作原理
 
 ```
-每周一/三/六 开奖后
+每周一/三/六 开奖后(北京时间约 21:45 / 22:45)
   └─> GitHub Actions 定时任务(免费云端)
-        ├─ python build_site.py        # 抓取官方开奖数据 + 分析 + 生成 30 组推荐
-        ├─ 提交 dltData.json + site/picks.json 回仓库
+        ├─ node cloud_fetch.mjs      # 抓取最新 30 期开奖
+        │    注:体彩官方接口对海外云机房按指纹拦截(HTTP 567),
+        │    实测 500.com 的 newinc 数据页可从云端纯 HTTP 访问,故用其作为云端数据源
+        ├─ python build_site.py      # 合并进全量数据 + 分析 + 生成 30 组推荐
+        ├─ 提交 dltData.json + docs/picks.json 回仓库
         └─ GitHub Pages 发布网页
               └─> 手机浏览器打开 → 只显示号码,点"换一组"
 ```
@@ -68,10 +73,11 @@
 | 文件 | 作用 |
 | --- | --- |
 | `DLTTJ_v3.py` | 抓取/统计/推荐引擎(与本地版共用同一套代码) |
-| `build_site.py` | 云端构建脚本:刷新数据并生成 `docs/picks.json` |
+| `cloud_fetch.mjs` | 云端抓取脚本(500.com 数据源,绕过官方接口的海外封锁) |
+| `build_site.py` | 云端构建脚本:合并数据并生成 `docs/picks.json` |
 | `docs/index.html` | 手机页面(只显示号码 + 换一组) |
 | `.github/workflows/update.yml` | 定时任务配置(每周一/三/六自动运行) |
-| `dltData.json` | 开奖数据(工作流自动维护,无需手动上传) |
+| `dltData.json` | 全量开奖数据(工作流自动维护,无需手动上传) |
 
 ## 提醒
 
