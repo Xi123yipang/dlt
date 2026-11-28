@@ -1,21 +1,18 @@
-# 临时诊断工作流 3:代理与免费API探测(用后即删)
+# 临时诊断工作流 4:不同 runner 类型访问体彩接口(用后即删)
 name: diag
 on:
   workflow_dispatch: {}
 jobs:
   diag:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
-      - name: 批量探测
+      - name: 测体彩接口
+        shell: bash
         run: |
-          t() { code=$(curl -sk -o /tmp/x.txt -w "%{http_code} t=%{time_total}" --max-time 15 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36" "$1" || echo "fail=$?"); echo "RESULT $1 => $code"; head -c 220 /tmp/x.txt | tr '\n' ' '; echo; echo "----"; }
-          t "https://r.jina.ai/https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=85&provinceId=0&pageSize=3&isVerify=1&pageNo=1"
-          t "https://api.allorigins.win/raw?url=https%3A%2F%2Fwebapi.sporttery.cn%2Fgateway%2Flottery%2FgetHistoryPageListV1.qry%3FgameNo%3D85%26provinceId%3D0%26pageSize%3D3%26isVerify%3D1%26pageNo%3D1"
-          t "https://api.oioweb.cn/"
-          t "https://api.52vmy.cn/"
-          t "https://api.btstu.cn/"
-          t "https://uapis.cn/"
-          t "https://api.pearktrue.cn/"
-          t "https://api.qqslyx.com/"
-          t "https://www.china-lottery.net/"
-          t "https://api.1314.cool/"
+          code=$(curl -s -o /tmp/a.txt -w "%{http_code} t=%{time_total}" --max-time 20 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36" -e "https://www.lottery.gov.cn/" 'https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=85&provinceId=0&pageSize=3&isVerify=1&pageNo=1' || echo "fail=$?")
+          echo "OS=${{ matrix.os }} => $code"
+          head -c 300 /tmp/a.txt; echo
