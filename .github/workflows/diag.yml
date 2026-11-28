@@ -1,0 +1,23 @@
+# 临时诊断工作流：测试各数据源从 GitHub 云端的可达性（用后即删）
+name: diag
+on:
+  workflow_dispatch: {}
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: sporttery 官方接口
+        run: |
+          code=$(curl -s -o /tmp/a.txt -w "%{http_code}" --max-time 25 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36" -e "https://www.lottery.gov.cn/" 'https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=85&provinceId=0&pageSize=5&isVerify=1&pageNo=1')
+          echo "sporttery status=$code"
+          head -c 400 /tmp/a.txt; echo
+      - name: 500.com 数据源
+        run: |
+          code=$(curl -s -o /tmp/b.txt -w "%{http_code}" --max-time 25 'https://datachart.500.com/dlt/history/inc/history.php?start=26001&end=26135')
+          echo "500com status=$code"
+          head -c 400 /tmp/b.txt; echo
+      - name: 体彩官网
+        run: |
+          code=$(curl -s -o /tmp/c.txt -w "%{http_code}" --max-time 25 'https://www.lottery.gov.cn/kj/kjlb.html?dlt')
+          echo "lottery.gov.cn status=$code"
+          head -c 300 /tmp/c.txt; echo
