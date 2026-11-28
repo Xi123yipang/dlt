@@ -8,16 +8,28 @@ jobs:
     steps:
       - name: sporttery 官方接口
         run: |
-          code=$(curl -s -o /tmp/a.txt -w "%{http_code}" --max-time 25 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36" -e "https://www.lottery.gov.cn/" 'https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=85&provinceId=0&pageSize=5&isVerify=1&pageNo=1')
-          echo "sporttery status=$code"
-          head -c 400 /tmp/a.txt; echo
-      - name: 500.com 数据源
+          code=$(curl -s -o /tmp/a.txt -w "%{http_code} t=%{time_total}" --max-time 20 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36" -e "https://www.lottery.gov.cn/" 'https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=85&provinceId=0&pageSize=5&isVerify=1&pageNo=1' || echo "curl-fail=$?")
+          echo "sporttery: $code"
+          head -c 300 /tmp/a.txt; echo; echo "----"
+      - name: static.sporttery.cn
         run: |
-          code=$(curl -s -o /tmp/b.txt -w "%{http_code}" --max-time 25 'https://datachart.500.com/dlt/history/inc/history.php?start=26001&end=26135')
-          echo "500com status=$code"
-          head -c 400 /tmp/b.txt; echo
+          code=$(curl -s -o /tmp/b.txt -w "%{http_code} t=%{time_total}" --max-time 20 'https://static.sporttery.cn/' || echo "curl-fail=$?")
+          echo "static: $code"
+          head -c 200 /tmp/b.txt; echo; echo "----"
+      - name: 500.com 数据接口
+        run: |
+          code=$(curl -s -o /tmp/c.txt -w "%{http_code} t=%{time_total}" --max-time 20 'https://datachart.500.com/dlt/history/inc/history.php?start=26001&end=26135' || echo "curl-fail=$?")
+          echo "500com-history: $code"
+          head -c 500 /tmp/c.txt; echo; echo "----"
+      - name: 500.com 开奖主页
+        run: |
+          code=$(curl -s -o /tmp/d.txt -w "%{http_code} t=%{time_total}" --max-time 20 'https://kaijiang.500.com/dlt.shtml' || echo "curl-fail=$?")
+          echo "500com-kaijiang: $code"
+          head -c 200 /tmp/d.txt; echo; echo "----"
       - name: 体彩官网
         run: |
-          code=$(curl -s -o /tmp/c.txt -w "%{http_code}" --max-time 25 'https://www.lottery.gov.cn/kj/kjlb.html?dlt')
-          echo "lottery.gov.cn status=$code"
-          head -c 300 /tmp/c.txt; echo
+          code=$(curl -s -o /tmp/e.txt -w "%{http_code} t=%{time_total}" --max-time 20 'https://www.lottery.gov.cn/kj/kjlb.html?dlt' || echo "curl-fail=$?")
+          echo "lottery.gov.cn: $code"
+          head -c 300 /tmp/e.txt; echo; echo "----"
+      - name: 完成
+        run: echo DONE
