@@ -1,4 +1,4 @@
-# 临时诊断工作流 2:探测更多数据源(用后即删)
+# 临时诊断工作流 3:代理与免费API探测(用后即删)
 name: diag
 on:
   workflow_dispatch: {}
@@ -8,17 +8,14 @@ jobs:
     steps:
       - name: 批量探测
         run: |
-          for u in \
-            "http://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=85&provinceId=0&pageSize=5&isVerify=1&pageNo=1" \
-            "https://match.lottery.sina.com.cn/" \
-            "https://cp.163.com/" \
-            "https://www.okooo.com/dlt/" \
-            "https://www.zhcw.com/" \
-            "https://www.tianapi.com/" \
-            "https://api.jisuapi.com/" \
-            "https://www.mxnzp.com/" \
-            "https://www.china-lottery.net/" \
-            "https://www.500.com/" ; do
-            code=$(curl -s -o /tmp/x.txt -w "%{http_code} t=%{time_total}" --max-time 12 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36" "$u" || echo "fail=$?")
-            echo "RESULT $u => $code"
-          done
+          t() { code=$(curl -sk -o /tmp/x.txt -w "%{http_code} t=%{time_total}" --max-time 15 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36" "$1" || echo "fail=$?"); echo "RESULT $1 => $code"; head -c 220 /tmp/x.txt | tr '\n' ' '; echo; echo "----"; }
+          t "https://r.jina.ai/https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=85&provinceId=0&pageSize=3&isVerify=1&pageNo=1"
+          t "https://api.allorigins.win/raw?url=https%3A%2F%2Fwebapi.sporttery.cn%2Fgateway%2Flottery%2FgetHistoryPageListV1.qry%3FgameNo%3D85%26provinceId%3D0%26pageSize%3D3%26isVerify%3D1%26pageNo%3D1"
+          t "https://api.oioweb.cn/"
+          t "https://api.52vmy.cn/"
+          t "https://api.btstu.cn/"
+          t "https://uapis.cn/"
+          t "https://api.pearktrue.cn/"
+          t "https://api.qqslyx.com/"
+          t "https://www.china-lottery.net/"
+          t "https://api.1314.cool/"
