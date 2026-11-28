@@ -18,7 +18,7 @@ import DLTTJ_v3 as dlt
 
 HERE = Path(__file__).resolve().parent
 DATA_FILE = HERE / "dltData.json"
-SITE_DIR = HERE / "site"
+SITE_DIR = HERE / "docs"
 PICKS_FILE = SITE_DIR / "picks.json"
 GROUP_COUNT = 30            # 预生成 30 组，手机端"换一组"在本地轮换，无需请求后端
 

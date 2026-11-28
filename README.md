@@ -31,7 +31,7 @@
 ### 3. 开启网页发布(GitHub Pages)
 1. 仓库页点 **Settings** → 左侧 **Pages**;
 2. **Build and deployment** 下 Source 选 **Deploy from a branch**;
-3. Branch 选 **main**,文件夹选 **/site**,点 Save;
+3. Branch 选 **main**,文件夹选 **/docs**,点 Save;
 4. 约 1 分钟后,页面顶部会显示网址:`https://<你的用户名>.github.io/<仓库名>/`。
 
 ### 4. 立即生成第一版数据
@@ -68,8 +68,8 @@
 | 文件 | 作用 |
 | --- | --- |
 | `DLTTJ_v3.py` | 抓取/统计/推荐引擎(与本地版共用同一套代码) |
-| `build_site.py` | 云端构建脚本:刷新数据并生成 `site/picks.json` |
-| `site/index.html` | 手机页面(只显示号码 + 换一组) |
+| `build_site.py` | 云端构建脚本:刷新数据并生成 `docs/picks.json` |
+| `docs/index.html` | 手机页面(只显示号码 + 换一组) |
 | `.github/workflows/update.yml` | 定时任务配置(每周一/三/六自动运行) |
 | `dltData.json` | 开奖数据(工作流自动维护,无需手动上传) |
 
