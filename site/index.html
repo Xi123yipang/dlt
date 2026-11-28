@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c8102e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>大乐透推荐</title>
+<style>
+  :root { --red:#c8102e; --blue:#0a4da4; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:#f4f5f7; min-height:100vh; display:flex; align-items:center;
+         justify-content:center; padding:16px; }
+  .card { background:#fff; border-radius:20px; box-shadow:0 8px 30px rgba(0,0,0,.08);
+          width:100%; max-width:440px; padding:32px 24px 24px; text-align:center; }
+  h1 { font-size:18px; color:#333; font-weight:600; margin-bottom:4px; }
+  .sub { font-size:12px; color:#999; margin-bottom:8px; min-height:16px; }
+  .balls { display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap;
+           margin:16px 0; }
+  .ball { width:48px; height:48px; border-radius:50%; color:#fff; font-size:20px;
+          font-weight:700; display:flex; align-items:center; justify-content:center;
+          box-shadow:0 2px 6px rgba(0,0,0,.18); }
+  .ball.front { background:var(--red); }
+  .ball.back { background:var(--blue); }
+  .divider { width:2px; height:48px; background:#ececec; border-radius:2px; margin:0 4px; }
+  button { width:100%; padding:14px; margin-top:14px; border:none; border-radius:14px;
+           background:var(--red); color:#fff; font-size:16px; font-weight:600; cursor:pointer; }
+  button:active { opacity:.85; }
+  .counter { margin-top:14px; font-size:13px; color:#888; }
+  .meta { margin-top:8px; font-size:12px; color:#bbb; line-height:1.6; }
+  .err { color:#c8102e; font-size:14px; line-height:1.6; padding:20px 8px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>大乐透推荐</h1>
+  <div class="sub" id="sub">加载中…</div>
+  <div class="balls" id="balls"></div>
+  <button id="btn">换一组</button>
+  <div class="counter" id="counter"></div>
+  <div class="meta" id="meta"></div>
+</div>
+<script>
+const ballsEl = document.getElementById('balls');
+const subEl = document.getElementById('sub');
+const counterEl = document.getElementById('counter');
+const metaEl = document.getElementById('meta');
+let data = null, idx = 0;
+
+function fmt(n) { return String(n).padStart(2, '0'); }
+
+function show() {
+  if (!data || !data.groups.length) return;
+  const g = data.groups[idx % data.groups.length];
+  ballsEl.innerHTML =
+    g.front.map(function (n) { return '<span class="ball front">' + fmt(n) + '</span>'; }).join('') +
+    '<span class="divider"></span>' +
+    g.back.map(function (n) { return '<span class="ball back">' + fmt(n) + '</span>'; }).join('');
+  counterEl.textContent = '第 ' + (idx % data.groups.length + 1) + ' / ' + data.groups.length + ' 组';
+}
+
+function next() {
+  if (!data || !data.groups.length) return;
+  const n = data.groups.length;
+  idx = (idx + 1 + Math.floor(Math.random() * (n - 1))) % n;
+  show();
+}
+
+async function load() {
+  try {
+    const resp = await fetch('picks.json', { cache: 'no-store' });
+    const payload = await resp.json();
+    if (!payload.ok) throw new Error(payload.error || '数据暂不可用');
+    data = payload;
+    idx = Math.floor(Math.random() * data.groups.length);
+    subEl.textContent = '数据截止 ' + data.num + ' 期（' + data.date + '）';
+    metaEl.textContent = '更新于 ' + data.generated + ' · 共 ' + data.total_draws +
+      ' 期历史统计' + '\n概率均等，仅供娱乐';
+    show();
+  } catch (err) {
+    subEl.textContent = '';
+    ballsEl.innerHTML = '';
+    counterEl.textContent = '';
+    metaEl.textContent = '加载失败：' + (err.message || err) + '（稍后自动重试）';
+  }
+}
+
+document.getElementById('btn').addEventListener('click', next);
+load();
+setInterval(load, 10 * 60 * 1000);   // 每 10 分钟静默检查一次新数据
+</script>
+</body>
+</html>
