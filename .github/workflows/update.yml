@@ -1,8 +1,8 @@
 # 大乐透推荐：云端自动更新
 # 每周一/三/六开奖后（北京时间约 21:45 / 22:45）自动抓取最新数据、生成推荐号码，
 # 并提交回仓库，GitHub Pages 上的手机页面自动更新。
-# 体彩接口对海外云机房按浏览器指纹拦截(HTTP 567)，
-# 故用 Playwright 真实浏览器(有头 + stealth)抓取，方法参考 devpenn/lottery-data。
+# 数据源：500.com newinc 页（体彩官方接口对海外云机房按指纹拦截 567，
+# 该路径经实测可从 GitHub 云机房纯 HTTP 访问）。
 name: update-dlt
 
 on:
@@ -30,7 +30,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     steps:
       - name: 检出仓库
         uses: actions/checkout@v4
@@ -40,15 +40,13 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: 安装 Node 与 Playwright 浏览器
-        run: |
-          npm init -y >/dev/null 2>&1 || true
-          npm i playwright@1.49.1 playwright-extra puppeteer-extra-plugin-stealth >/dev/null
-          npx playwright install --with-deps chromium
-          sudo apt-get update -qq && sudo apt-get install -y xvfb
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-      - name: 云端抓取最新开奖（真实浏览器绕 WAF 指纹检测）
-        run: xvfb-run -a node cloud_fetch.mjs
+      - name: 云端抓取最新开奖
+        run: node cloud_fetch.mjs
 
       - name: 生成推荐号码
         run: python build_site.py
