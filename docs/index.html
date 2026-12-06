@@ -14,22 +14,33 @@
          background:#f4f5f7; min-height:100vh; display:flex; align-items:center;
          justify-content:center; padding:16px; }
   .card { background:#fff; border-radius:20px; box-shadow:0 8px 30px rgba(0,0,0,.08);
-          width:100%; max-width:440px; padding:32px 24px 24px; text-align:center; }
+          width:100%; max-width:460px; padding:24px 20px 18px; text-align:center; }
   h1 { font-size:18px; color:#333; font-weight:600; margin-bottom:4px; }
-  .sub { font-size:12px; color:#999; margin-bottom:8px; min-height:16px; }
-  .balls { display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap;
-           margin:16px 0; }
+  .sub { font-size:12px; color:#999; margin-bottom:2px; min-height:16px; }
+  .section { margin-top:16px; padding-top:14px; border-top:1px dashed #ececec; }
+  .section.first { border-top:none; padding-top:8px; margin-top:10px; }
+  .sec-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .sec-title { font-size:15px; font-weight:600; color:#333; }
+  .sec-title .tag { font-size:11px; color:#999; font-weight:400; margin-left:6px; }
+  .sec-btn { padding:8px 18px; border:none; border-radius:20px; background:var(--red);
+             color:#fff; font-size:13px; font-weight:600; cursor:pointer; }
+  .sec-btn:active { opacity:.85; }
+  .balls { display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; }
   .ball { width:48px; height:48px; border-radius:50%; color:#fff; font-size:20px;
           font-weight:700; display:flex; align-items:center; justify-content:center;
           box-shadow:0 2px 6px rgba(0,0,0,.18); }
   .ball.front { background:var(--red); }
   .ball.back { background:var(--blue); }
   .divider { width:2px; height:48px; background:#ececec; border-radius:2px; margin:0 4px; }
-  button { width:100%; padding:14px; margin-top:14px; border:none; border-radius:14px;
-           background:var(--red); color:#fff; font-size:16px; font-weight:600; cursor:pointer; }
-  button:active { opacity:.85; }
-  .counter { margin-top:14px; font-size:13px; color:#888; }
-  .meta { margin-top:8px; font-size:12px; color:#bbb; line-height:1.6; }
+  .row { display:flex; align-items:center; justify-content:center; gap:10px; margin:10px 0; }
+  .row .no { width:26px; height:26px; border-radius:50%; background:#f1f2f5; color:#888;
+             font-size:12px; font-weight:600; flex:none;
+             display:flex; align-items:center; justify-content:center; }
+  .row .balls { gap:6px; }
+  .row .ball { width:36px; height:36px; font-size:16px; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+  .row .divider { height:36px; margin:0 2px; }
+  .counter { margin-top:8px; font-size:12px; color:#aaa; }
+  .meta { margin-top:14px; font-size:12px; color:#bbb; line-height:1.6; }
   .err { color:#c8102e; font-size:14px; line-height:1.6; padding:20px 8px; }
 </style>
 </head>
@@ -37,35 +48,85 @@
 <div class="card">
   <h1>大乐透推荐</h1>
   <div class="sub" id="sub">加载中…</div>
-  <div class="balls" id="balls"></div>
-  <button id="btn">换一组</button>
-  <div class="counter" id="counter"></div>
+
+  <div class="section first">
+    <div class="sec-head">
+      <div class="sec-title">单注推荐<span class="tag">推荐一注</span></div>
+      <button class="sec-btn" id="btn1">换一组</button>
+    </div>
+    <div class="balls" id="balls1"></div>
+    <div class="counter" id="counter1"></div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-title">五注推荐<span class="tag">推荐五注</span></div>
+      <button class="sec-btn" id="btn5">换一批</button>
+    </div>
+    <div id="balls5"></div>
+    <div class="counter" id="counter5"></div>
+  </div>
+
   <div class="meta" id="meta"></div>
 </div>
 <script>
-const ballsEl = document.getElementById('balls');
 const subEl = document.getElementById('sub');
-const counterEl = document.getElementById('counter');
+const balls1El = document.getElementById('balls1');
+const counter1El = document.getElementById('counter1');
+const balls5El = document.getElementById('balls5');
+const counter5El = document.getElementById('counter5');
 const metaEl = document.getElementById('meta');
-let data = null, idx = 0;
+const PER_PAGE = 5;
+let data = null, idx1 = 0, idx5 = 0;
 
 function fmt(n) { return String(n).padStart(2, '0'); }
 
-function show() {
-  if (!data || !data.groups.length) return;
-  const g = data.groups[idx % data.groups.length];
-  ballsEl.innerHTML =
-    g.front.map(function (n) { return '<span class="ball front">' + fmt(n) + '</span>'; }).join('') +
+function groupHtml(g) {
+  return g.front.map(function (n) { return '<span class="ball front">' + fmt(n) + '</span>'; }).join('') +
     '<span class="divider"></span>' +
     g.back.map(function (n) { return '<span class="ball back">' + fmt(n) + '</span>'; }).join('');
-  counterEl.textContent = '第 ' + (idx % data.groups.length + 1) + ' / ' + data.groups.length + ' 组';
 }
 
-function next() {
+function showOne() {
   if (!data || !data.groups.length) return;
   const n = data.groups.length;
-  idx = (idx + 1 + Math.floor(Math.random() * (n - 1))) % n;
-  show();
+  const g = data.groups[idx1 % n];
+  balls1El.innerHTML = groupHtml(g);
+  counter1El.textContent = '第 ' + (idx1 % n + 1) + ' / ' + n + ' 组';
+}
+
+function showFive() {
+  if (!data || !data.groups.length) return;
+  const n = data.groups.length;
+  const start = idx5 % n;
+  let html = '';
+  for (let k = 0; k < PER_PAGE; k++) {
+    const g = data.groups[(start + k) % n];
+    html += '<div class="row"><span class="no">' + (k + 1) + '</span>' +
+      '<div class="balls">' + groupHtml(g) + '</div></div>';
+  }
+  balls5El.innerHTML = html;
+  const end = ((start + PER_PAGE - 1) % n) + 1;
+  counter5El.textContent = '第 ' + (start + 1) + '-' + end + ' 组 / 共 ' + n + ' 组';
+}
+
+function nextOne() {
+  if (!data || !data.groups.length) return;
+  const n = data.groups.length;
+  const wStart = idx5 % n;
+  let i;
+  // 单注随机换一组，并避开当前五注里展示的那 5 组
+  do { i = Math.floor(Math.random() * n); }
+  while (n > PER_PAGE && i >= wStart && i < wStart + PER_PAGE);
+  idx1 = i;
+  showOne();
+}
+
+function nextFive() {
+  if (!data || !data.groups.length) return;
+  const n = data.groups.length;
+  idx5 = (idx5 + PER_PAGE) % n;   // 按批次顺序轮换，6 批看完全部 30 组
+  showFive();
 }
 
 async function load() {
@@ -73,21 +134,30 @@ async function load() {
     const resp = await fetch('picks.json', { cache: 'no-store' });
     const payload = await resp.json();
     if (!payload.ok) throw new Error(payload.error || '数据暂不可用');
+    const changed = !data || data.generated !== payload.generated;
     data = payload;
-    idx = Math.floor(Math.random() * data.groups.length);
+    if (changed) {
+      const n = data.groups.length;
+      idx1 = Math.floor(Math.random() * n);
+      idx5 = PER_PAGE * Math.floor(Math.random() * Math.max(1, Math.floor(n / PER_PAGE)));
+    }
     subEl.textContent = '数据截止 ' + data.num + ' 期（' + data.date + '）';
-    metaEl.textContent = '更新于 ' + data.generated + ' · 共 ' + data.total_draws +
-      ' 期历史统计' + '\n概率均等，仅供娱乐';
-    show();
+    metaEl.innerHTML = '更新于 ' + data.generated + ' · 共 ' + data.total_draws +
+      ' 期历史统计<br>概率均等，仅供娱乐';
+    showOne();
+    showFive();
   } catch (err) {
     subEl.textContent = '';
-    ballsEl.innerHTML = '';
-    counterEl.textContent = '';
+    balls1El.innerHTML = '';
+    counter1El.textContent = '';
+    balls5El.innerHTML = '';
+    counter5El.textContent = '';
     metaEl.textContent = '加载失败：' + (err.message || err) + '（稍后自动重试）';
   }
 }
 
-document.getElementById('btn').addEventListener('click', next);
+document.getElementById('btn1').addEventListener('click', nextOne);
+document.getElementById('btn5').addEventListener('click', nextFive);
 load();
 setInterval(load, 10 * 60 * 1000);   // 每 10 分钟静默检查一次新数据
 </script>
