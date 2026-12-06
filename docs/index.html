@@ -39,6 +39,12 @@
   .row .balls { gap:6px; }
   .row .ball { width:36px; height:36px; font-size:16px; box-shadow:0 1px 4px rgba(0,0,0,.15); }
   .row .divider { height:36px; margin:0 2px; }
+  .balls.compound .ball { width:38px; height:38px; font-size:17px; }
+  .balls.compound .divider { height:38px; margin:0 6px; }
+  .pools { margin-top:10px; text-align:left; }
+  .pool-line { margin:8px 0; font-size:12px; color:#777; line-height:1.7; }
+  .pool-line .pool-label { color:var(--red); font-weight:600; margin-right:4px; }
+  .pool-line .pool-nums { color:#555; font-family:ui-monospace,Consolas,monospace; }
   .counter { margin-top:8px; font-size:12px; color:#aaa; }
   .meta { margin-top:14px; font-size:12px; color:#bbb; line-height:1.6; }
   .err { color:#c8102e; font-size:14px; line-height:1.6; padding:20px 8px; }
@@ -67,6 +73,15 @@
     <div class="counter" id="counter5"></div>
   </div>
 
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-title">复式推荐<span class="tag">6+3 · 两组五注并集精选</span></div>
+    </div>
+    <div class="balls compound" id="balls63"></div>
+    <div class="pools" id="pools63"></div>
+    <div class="counter" id="counter63"></div>
+  </div>
+
   <div class="meta" id="meta"></div>
 </div>
 <script>
@@ -75,23 +90,26 @@ const balls1El = document.getElementById('balls1');
 const counter1El = document.getElementById('counter1');
 const balls5El = document.getElementById('balls5');
 const counter5El = document.getElementById('counter5');
+const balls63El = document.getElementById('balls63');
+const pools63El = document.getElementById('pools63');
+const counter63El = document.getElementById('counter63');
 const metaEl = document.getElementById('meta');
 const PER_PAGE = 5;
 let data = null, idx1 = 0, idx5 = 0;
 
 function fmt(n) { return String(n).padStart(2, '0'); }
 
-function groupHtml(g) {
-  return g.front.map(function (n) { return '<span class="ball front">' + fmt(n) + '</span>'; }).join('') +
+function ballsHtml(front, back) {
+  return front.map(function (n) { return '<span class="ball front">' + fmt(n) + '</span>'; }).join('') +
     '<span class="divider"></span>' +
-    g.back.map(function (n) { return '<span class="ball back">' + fmt(n) + '</span>'; }).join('');
+    back.map(function (n) { return '<span class="ball back">' + fmt(n) + '</span>'; }).join('');
 }
 
 function showOne() {
   if (!data || !data.groups.length) return;
   const n = data.groups.length;
   const g = data.groups[idx1 % n];
-  balls1El.innerHTML = groupHtml(g);
+  balls1El.innerHTML = ballsHtml(g.front, g.back);
   counter1El.textContent = '第 ' + (idx1 % n + 1) + ' / ' + n + ' 组';
 }
 
@@ -103,11 +121,28 @@ function showFive() {
   for (let k = 0; k < PER_PAGE; k++) {
     const g = data.groups[(start + k) % n];
     html += '<div class="row"><span class="no">' + (k + 1) + '</span>' +
-      '<div class="balls">' + groupHtml(g) + '</div></div>';
+      '<div class="balls">' + ballsHtml(g.front, g.back) + '</div></div>';
   }
   balls5El.innerHTML = html;
   const end = ((start + PER_PAGE - 1) % n) + 1;
   counter5El.textContent = '第 ' + (start + 1) + '-' + end + ' 组 / 共 ' + n + ' 组';
+}
+
+function showCompound() {
+  if (!data || !data.compound || !data.pools) {
+    balls63El.innerHTML = '';
+    pools63El.innerHTML = '';
+    counter63El.textContent = '';
+    return;
+  }
+  const c = data.compound;
+  balls63El.innerHTML = ballsHtml(c.front, c.back);
+  pools63El.innerHTML = data.pools.map(function (p) {
+    return '<div class="pool-line"><span class="pool-label">' + p.label + '</span>' +
+      '<div class="pool-nums">前区 ' + p.front.map(fmt).join(' ') +
+      '　后区 ' + p.back.map(fmt).join(' ') + '</div></div>';
+  }).join('');
+  counter63El.textContent = '6+3 复式 · ' + c.bet_count + ' 注 × 2 元 = ' + c.cost + ' 元';
 }
 
 function nextOne() {
@@ -138,20 +173,28 @@ async function load() {
     data = payload;
     if (changed) {
       const n = data.groups.length;
-      idx1 = Math.floor(Math.random() * n);
-      idx5 = PER_PAGE * Math.floor(Math.random() * Math.max(1, Math.floor(n / PER_PAGE)));
+      idx5 = 0;   // 默认展示第 1-5 组，即"池一"并集来源
+      const wStart = idx5 % n;
+      let i;
+      do { i = Math.floor(Math.random() * n); }
+      while (n > PER_PAGE && i >= wStart && i < wStart + PER_PAGE);
+      idx1 = i;
     }
     subEl.textContent = '数据截止 ' + data.num + ' 期（' + data.date + '）';
     metaEl.innerHTML = '更新于 ' + data.generated + ' · 共 ' + data.total_draws +
       ' 期历史统计<br>概率均等，仅供娱乐';
     showOne();
     showFive();
+    showCompound();
   } catch (err) {
     subEl.textContent = '';
     balls1El.innerHTML = '';
     counter1El.textContent = '';
     balls5El.innerHTML = '';
     counter5El.textContent = '';
+    balls63El.innerHTML = '';
+    pools63El.innerHTML = '';
+    counter63El.textContent = '';
     metaEl.textContent = '加载失败：' + (err.message || err) + '（稍后自动重试）';
   }
 }

@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -74,6 +75,47 @@ def main() -> int:
     seed = int(newest.num) if newest.num.isdigit() else 1
     groups, relaxed = dlt.pick_groups(analysis, count=GROUP_COUNT, seed=seed)
 
+    # ---- 复式 6+3 精选 ----
+    # ① 第 1-5 组的前区/后区各自并集去重 -> 池一(M1+N1)
+    # ② 第 6-10 组同样处理 -> 池二(M2+N2)
+    # ③ 从两池合并中按"历史热度 + 近30期趋势 + 遗漏回补"评分取前 6 前区 / 前 3 后区 -> 6+3
+    def union_zone(batch, part):
+        return sorted({n for g in batch for n in g[part]})
+
+    pool_a_front = union_zone(groups[:5], 0)
+    pool_a_back = union_zone(groups[:5], 1)
+    pool_b_front = union_zone(groups[5:10], 0)
+    pool_b_back = union_zone(groups[5:10], 1)
+    front_pool = sorted(set(pool_a_front) | set(pool_b_front))
+    back_pool = sorted(set(pool_a_back) | set(pool_b_back))
+
+    def number_score(n, stats, recent):
+        s = 1.0 + 0.7 * stats.counts[n] / max(stats.expected, 1.0)
+        if recent is not None and recent.draw_count:
+            s += 0.4 * recent.counts[n] / max(recent.expected, 1.0)
+        s += 0.25 * min(stats.omission[n] / max(stats.expected, 1.0), 2.0)
+        return s
+
+    compound_front = sorted(front_pool,
+                            key=lambda n: (-number_score(n, analysis.front, analysis.recent_front), n))[:6]
+    compound_back = sorted(back_pool,
+                           key=lambda n: (-number_score(n, analysis.back, analysis.recent_back), n))[:3]
+    # 兜底：池子不足时按热度从全号码池补足
+    if len(compound_front) < dlt.FRONT_COUNT + 1:
+        extra = [n for n in sorted(range(1, dlt.FRONT_MAX + 1),
+                                   key=lambda n: (-number_score(n, analysis.front, analysis.recent_front), n))
+                 if n not in compound_front]
+        compound_front += extra[:dlt.FRONT_COUNT + 1 - len(compound_front)]
+        compound_front.sort()
+    if len(compound_back) < dlt.BACK_COUNT + 1:
+        extra = [n for n in sorted(range(1, dlt.BACK_MAX + 1),
+                                   key=lambda n: (-number_score(n, analysis.back, analysis.recent_back), n))
+                 if n not in compound_back]
+        compound_back += extra[:dlt.BACK_COUNT + 1 - len(compound_back)]
+    compound_front.sort()
+    compound_back.sort()
+    bet_count = math.comb(len(compound_front), dlt.FRONT_COUNT) * math.comb(len(compound_back), dlt.BACK_COUNT)
+
     payload = {
         "ok": True,
         "generated": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -82,6 +124,18 @@ def main() -> int:
         "total_draws": len(analysis.draws),
         "total_groups": len(groups),
         "groups": [{"front": list(f), "back": list(b)} for f, b in groups],
+        # 两组 M+N 并集池（M≤35、N≤12，去重）
+        "pools": [
+            {"label": "池一(第1-5组并集)", "front": pool_a_front, "back": pool_a_back},
+            {"label": "池二(第6-10组并集)", "front": pool_b_front, "back": pool_b_back},
+        ],
+        # 6+3 复式精选（前区 6 个、后区 3 个）
+        "compound": {
+            "front": compound_front,
+            "back": compound_back,
+            "bet_count": bet_count,
+            "cost": bet_count * 2,
+        },
     }
     SITE_DIR.mkdir(parents=True, exist_ok=True)
     PICKS_FILE.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
