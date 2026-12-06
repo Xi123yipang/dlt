@@ -78,6 +78,7 @@
   <div class="section">
     <div class="sec-head">
       <div class="sec-title">复式推荐<span class="tag">6+3 · 两组五注并集精选</span></div>
+      <button class="sec-btn" id="btn63">换一组</button>
     </div>
     <div class="balls compound" id="balls63"></div>
     <div class="pools" id="pools63"></div>
@@ -98,7 +99,7 @@ const pools63El = document.getElementById('pools63');
 const counter63El = document.getElementById('counter63');
 const metaEl = document.getElementById('meta');
 const PER_PAGE = 5;
-let data = null, idx1 = 0, idx5 = 0;
+let data = null, idx1 = 0, idx5 = 0, idx63 = 0;
 
 function fmt(n) { return String(n).padStart(2, '0'); }
 
@@ -139,13 +140,26 @@ function showCompound() {
     return;
   }
   const c = data.compound;
-  balls63El.innerHTML = ballsHtml(c.front, c.back);
+  // 优先用候选组列表(options),兼容旧数据(只有单组 compound)
+  const options = (c.options && c.options.length) ? c.options : [{ front: c.front, back: c.back }];
+  const cur = options[idx63 % options.length];
+  balls63El.innerHTML = ballsHtml(cur.front, cur.back);
   pools63El.innerHTML = data.pools.map(function (p) {
     return '<div class="pool-line"><span class="pool-label">' + p.label + '</span>' +
       '<div class="pool-nums">前区 ' + p.front.map(fmt).join(' ') +
       '　后区 ' + p.back.map(fmt).join(' ') + '</div></div>';
   }).join('');
-  counter63El.textContent = '6+3 复式 · ' + c.bet_count + ' 注 × 2 元 = ' + c.cost + ' 元';
+  counter63El.textContent = '第 ' + (idx63 % options.length + 1) + ' / ' + options.length +
+    ' 组 · 6+3 复式 ' + c.bet_count + ' 注 × 2 元 = ' + c.cost + ' 元';
+}
+
+function nextCompound() {
+  if (!data || !data.compound) return;
+  const c = data.compound;
+  const options = (c.options && c.options.length) ? c.options : [];
+  if (!options.length) return;
+  idx63 = (idx63 + 1 + Math.floor(Math.random() * (options.length - 1))) % options.length;
+  showCompound();
 }
 
 function nextOne() {
@@ -177,6 +191,7 @@ async function load() {
     if (changed) {
       const n = data.groups.length;
       idx5 = 0;   // 默认展示第 1-5 组，即"池一"并集来源
+      idx63 = 0;  // 6+3 默认展示第 1 组(纯热度精选)
       const wStart = idx5 % n;
       let i;
       do { i = Math.floor(Math.random() * n); }
@@ -204,6 +219,7 @@ async function load() {
 
 document.getElementById('btn1').addEventListener('click', nextOne);
 document.getElementById('btn5').addEventListener('click', nextFive);
+document.getElementById('btn63').addEventListener('click', nextCompound);
 load();
 setInterval(load, 10 * 60 * 1000);   // 每 10 分钟静默检查一次新数据
 </script>

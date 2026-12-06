@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import math
+import random
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -116,6 +117,36 @@ def main() -> int:
     compound_back.sort()
     bet_count = math.comb(len(compound_front), dlt.FRONT_COUNT) * math.comb(len(compound_back), dlt.BACK_COUNT)
 
+    # ---- 6+3 候选组:第 1 组为纯热度精选,其余按热度权重随机生成(同一期结果稳定) ----
+    front_scores = {n: number_score(n, analysis.front, analysis.recent_front) for n in front_pool}
+    back_scores = {n: number_score(n, analysis.back, analysis.recent_back) for n in back_pool}
+    COMPOUND_OPTIONS = 10
+
+    rng = random.Random(seed + 20261206)  # 固定种子:同一天多次构建结果一致,开新期自动换新
+
+    def weighted_pick(pool, scores, k):
+        pool = list(pool)
+        chosen = []
+        for _ in range(k):
+            w = [max(scores[n], 1e-6) for n in pool]
+            n = rng.choices(pool, w, k=1)[0]
+            chosen.append(n)
+            pool.remove(n)
+        return sorted(chosen)
+
+    options = [(tuple(compound_front), tuple(compound_back))]
+    attempts = 0
+    while len(options) < COMPOUND_OPTIONS and attempts < 500:
+        attempts += 1
+        f = tuple(weighted_pick(front_pool, front_scores, dlt.FRONT_COUNT + 1))
+        b = tuple(weighted_pick(back_pool, back_scores, dlt.BACK_COUNT + 1))
+        if (f, b) in options:
+            continue
+        # 组间保持差异:与已有候选的前区重叠不超过 4 个
+        if any(len(set(f) & set(o[0])) > 4 for o in options):
+            continue
+        options.append((f, b))
+
     payload = {
         "ok": True,
         "generated": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -129,12 +160,13 @@ def main() -> int:
             {"label": "池一(第1-5组并集)", "front": pool_a_front, "back": pool_a_back},
             {"label": "池二(第6-10组并集)", "front": pool_b_front, "back": pool_b_back},
         ],
-        # 6+3 复式精选（前区 6 个、后区 3 个）
+        # 6+3 复式精选(前区 6 个、后区 3 个)+ 候选组(前端可"换一组"切换)
         "compound": {
             "front": compound_front,
             "back": compound_back,
             "bet_count": bet_count,
             "cost": bet_count * 2,
+            "options": [{"front": list(f), "back": list(b)} for f, b in options],
         },
     }
     SITE_DIR.mkdir(parents=True, exist_ok=True)
