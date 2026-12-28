@@ -138,6 +138,11 @@
     },
     "list": [
       {
+        "lotteryDrawNum": "26149",
+        "lotteryDrawTime": "2026-12-28",
+        "lotteryDrawResult": "01 15 18 23 33 06 07"
+      },
+      {
         "lotteryDrawNum": "26148",
         "lotteryDrawTime": "2026-12-26",
         "lotteryDrawResult": "04 10 23 28 33 04 09"
@@ -501068,8 +501073,8 @@
       }
     ],
     "pageNo": 1,
-    "pageSize": 2966,
+    "pageSize": 2967,
     "pages": 1,
-    "total": 2966
+    "total": 2967
   }
 }
